@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, date
 from decimal import Decimal
 from sqlalchemy import Column, String, Boolean, DateTime, Date, ForeignKey, Text, Numeric, Integer, Index
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from app.database_compat import UUID, JSONB
 from sqlalchemy.orm import relationship
 from app.database import Base
 

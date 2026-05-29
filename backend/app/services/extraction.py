@@ -7,7 +7,19 @@ from datetime import datetime
 from typing import Optional
 import json
 
-from celery import shared_task
+try:
+    from celery import shared_task
+except ImportError:
+    # Fallback for environments without Celery (Windows demo mode)
+    def shared_task(*args, **kwargs):
+        def decorator(func):
+            def delay(*fargs, **fkwargs):
+                import asyncio
+                asyncio.run(func(*fargs, **fkwargs))
+            func.delay = delay
+            return func
+        return decorator
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -55,7 +67,11 @@ async def _process_document_async(document_id: str):
         except Exception as exc:
             doc.processing_status = "failed"
             await db.commit()
-            raise self.retry(exc=exc, countdown=60)
+            # In fallback mode (no Celery), just log and return
+            import structlog
+            logger = structlog.get_logger()
+            logger.error("Document processing failed", document_id=document_id, error=str(exc))
+            return
 
 
 async def _populate_invoice_from_extraction(db: AsyncSession, invoice_id: str, ocr: OCRResult):
